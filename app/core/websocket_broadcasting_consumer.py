@@ -20,7 +20,7 @@ async def websocket_broadcasting_consumer(redis_client):
                 consumername="worker-1",
                 streams={"task:events": read_from},
                 count=5,
-                block=60000
+                block=30000
             )
 
             messages = streams_messages[0][1] if streams_messages else []   # we have only one stream here, so streams_messages[0] = ("task:events", messages_list)
