@@ -53,7 +53,7 @@ Delivery is **at-least-once**: a crash can repeat an event but never skip one. D
 |---|---|---|
 | WebSocket auth via a first frame with a 3 s timeout | Browsers cannot set headers on the WebSocket handshake | Cookie-based JWT: sent automatically by the browser, which opens CSRF and cross-site WebSocket hijacking |
 | Fractional indexing for task order | A move updates one row instead of renumbering the column | Integer positions (renumbering on every move). Columns use plain integers because reordering them is rare |
-| Optimistic concurrency on edits only | An atomic `UPDATE ... WHERE version = :v RETURNING version` lets two users edit at once and rejects only stale writes with `409`. Moves are last-write-wins | Pessimistic locking, which blocks concurrent editors |
+| Optimistic concurrency on edits only | Prevent lost updates and let two users edit the task concurrently and rejects only writes whose request contains a stale version with `409`. Moves are last-write-wins | Pessimistic locking, which blocks concurrent editors |
 | Cache-aside with delete-on-write and a TTL | Simple, and staleness is bounded | Write-through; compare-and-set logic for cache races |
 | Transactional outbox | The data change and its event commit together, so a crash between commit and side effects cannot lose the event | Commit, then cache delete, then broadcast inline (a dual write with no shared transaction) |
 | Redis Streams for events | Already part of the stack, keeps messages after they are read, supports consumer groups | Pub/Sub (drops messages when nobody listens); Kafka and RabbitMQ (another system to run for two consumers) |
@@ -80,6 +80,11 @@ Full test results are in [benchmarks](/tests/benchmarks).
 
 RESTful API endpoints:
 [Swagger API Documentation](https://kanban-flow-backend-production.up.railway.app/docs)
+
+Login with these credentials to get a JWT:
+Email: `dummy_email_for_seeding@gmail.com`
+Password: `dummy_password_for_seeding`
+
 
 ## WebSocket protocol
 
