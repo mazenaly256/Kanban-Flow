@@ -19,7 +19,7 @@ async def cache_invalidation_consumer(redis_client):
                 consumername="worker-1",
                 streams={"task:events": read_from},
                 count=5,    # fetch up to 5 messages (new ones for ">", my unacked ones for "0") from 'task:events' stream to 'group-cache-invalidator' consumer group
-                block=2000
+                block=60000
             )
 
             messages = streams_messages[0][1] if streams_messages else []  # we have only one stream we get messages from it, so streams_messages[0] = ("task:events", messages_list)
