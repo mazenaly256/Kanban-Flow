@@ -10,9 +10,13 @@ from app.models import OutboxEvent
 
 logger = logging.getLogger(__name__)
 
+outbox_wake = asyncio.Event()
+
 async def relay_loop(redis_client):
     while True:
         try:
+            outbox_wake.clear()     # clear the async event so it is not set. without it, the event is always set so .wait() does not do anything and the relay continuously polls
+
             async with AsyncSessionLocal() as db:
                 rows = (await db.execute(
                     select(OutboxEvent.id, OutboxEvent.board_id, OutboxEvent.payload)
@@ -42,8 +46,8 @@ async def relay_loop(redis_client):
                     await db.commit()
 
             if not rows:
-                await asyncio.sleep(0.1)
+                await outbox_wake.wait()    # stop without blocking the thread, until 'outbox_wake.set()' is called (when a task write happens)
 
         except Exception:
             logger.exception("relay iteration failed")
-            await asyncio.sleep(1)
+            await asyncio.sleep(60)

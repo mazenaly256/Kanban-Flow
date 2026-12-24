@@ -9,6 +9,7 @@ from app.core.database import get_db
 from app.core.security import require_board_member, require_manager_privileges_or_higher
 from app.models import Task, BoardColumn, OutboxEvent
 from app.schemas.task import TaskRead, TaskCreate, TaskUpdateTitleAndDescription, TaskUpdateChangeColumnAndPositionIndex
+from app.core.outbox_relay import outbox_wake
 
 
 router = APIRouter(prefix="/boards/{board_id}/columns/{column_id}/tasks", tags=["tasks"])
@@ -70,6 +71,7 @@ async def create_new_task(task_create_dto: TaskCreate, board_id: int, column_id:
 
     db.add(OutboxEvent(event_type="new_task_added", board_id=board_id, payload=broadcasting_message))
     await db.commit()   # commits both the outbox event row and the task, so event never loses its side effects
+    outbox_wake.set()   # set the async event, so the .wait() returns and fetch some pending rows from outbox table
 
     return new_task.id
 
@@ -123,6 +125,7 @@ async def update_task_title_and_description(task_id: int, board_id: int, column_
     ))
 
     await db.commit()
+    outbox_wake.set()
 
 
 @router.patch(
@@ -188,6 +191,7 @@ async def update_task_position(task_id: int, board_id: int, column_id: int, task
     ))
 
     await db.commit()
+    outbox_wake.set()
 
 
 
@@ -222,3 +226,4 @@ async def delete_task(task_id: int, column_id: int, board_id: int, _ = Depends(r
     ))
 
     await db.commit()
+    outbox_wake.set()
